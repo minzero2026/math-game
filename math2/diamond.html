@@ -717,6 +717,10 @@
     
     // 교사 응답 트래픽 제어 변수 (추가됨)
     let lastBroadcastTime = 0;
+    // 여러 교사 화면이 있으면 가장 최근에 입장한 교사의 신호만 따릅니다.
+    let teacherOpenedAt = 0;          // 교사: 이 화면이 교사모드로 입장한 시각
+    let activeTeacherOpenedAt = 0;    // 학생: 따르고 있는 교사의 입장 시각
+    let activeTeacherHeardAt = 0;     // 학생: 그 교사의 신호를 마지막으로 받은 시각
 
     const storagePrefix = 'linearDiamondLocalV3';
     let gameSessionId = '';
@@ -1950,6 +1954,7 @@
         const payload = {
             status: currentGameStatus,
             teacherId: myId,
+            teacherOpenedAt,
             sessionId: gameSessionId,
             problemMode: currentProblemMode,
             timestamp: Date.now()
@@ -2133,6 +2138,7 @@
             startupOverlay.style.display = 'none';
 
             if (mode === 'teacher') {
+                teacherOpenedAt = Date.now();
                 loadTeacherLocal();
                 document.getElementById('display-room-code').innerText = currentRoomCode;
                 teacherDashboard.classList.remove('hidden');
@@ -2156,6 +2162,7 @@
 
         myRole = mode;
         currentRoomCode = requestedRoomCode;
+        if (mode === 'teacher') teacherOpenedAt = Date.now();
 
         if (mode === 'single') {
             updateStudentNameDisplay();
@@ -2172,6 +2179,8 @@
             studentSessionReady = false;
             initialScorePublished = false;
             lastTeacherIdSeen = '';
+            activeTeacherOpenedAt = 0;
+            activeTeacherHeardAt = 0;
             loadStudentLocal();
         } else if (mode === 'teacher') {
             updateStudentNameDisplay();
@@ -2197,13 +2206,14 @@
         }
 
         const localClient = mqtt.connect(realtimeBrokerUrl, {
-            clientId: 'dia_' + myId + '_' + generation,
+            clientId: 'dia_' + myId + '_' + generation + '_' + Math.random().toString(16).slice(2, 6),
             clean: true,
             keepalive: 30,
             connectTimeout: 10000,
             reconnectPeriod: 3000
         });
         client = localClient;
+        let waitingShown = false; // 재연결 때는 현재 화면을 유지합니다.
 
         if (connectionTimeoutHandle) clearTimeout(connectionTimeoutHandle);
         connectionTimeoutHandle = setTimeout(() => {
@@ -2246,7 +2256,10 @@
                     publishLeaderboard();
                 });
             } else if (mode === 'student') {
-                handleGameStateChange('waiting');
+                if (!waitingShown) {
+                    handleGameStateChange('waiting');
+                    waitingShown = true;
+                }
                 localClient.subscribe([topics.state, topics.leaderboard], { qos: 1 }, (err) => {
                     if (err) {
                         console.error('학생용 토픽 구독 실패:', err);
@@ -2266,6 +2279,12 @@
 
                 if (topic === topics.state && myRole === 'student') {
                     if (data && typeof data.status === 'string') {
+                        const openedAt = Number(data.teacherOpenedAt) || 0;
+                        // 더 오래된 교사 화면의 신호는 무시합니다.
+                        // 단, 따르던 교사가 45초 넘게 응답이 없으면 다른 교사 신호를 받습니다.
+                        if (openedAt < activeTeacherOpenedAt && Date.now() - activeTeacherHeardAt < 45000) return;
+                        activeTeacherOpenedAt = openedAt;
+                        activeTeacherHeardAt = Date.now();
                         currentProblemMode = normalizeProblemMode(data.problemMode);
                         updateGameModeUI();
                         const sessionChanged = applyStudentSession(String(data.sessionId || '').slice(0, 80));
