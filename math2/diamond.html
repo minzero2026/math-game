@@ -278,9 +278,48 @@
             white-space: nowrap;
         }
 
+        .teacher-state-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            flex-shrink: 0;
+        }
         .teacher-control-column .teacher-state-btn {
             width: 100%;
-            min-height: 68px;
+            min-width: 0;
+            min-height: 116px;
+            padding: 32px 4px 10px;
+            font-size: clamp(0.875rem, 2.2vw, 1rem);
+            line-height: 1.35;
+            text-align: center;
+            word-break: keep-all;
+            overflow-wrap: anywhere;
+        }
+        .teacher-state-row .teacher-state-btn .selected-badge {
+            top: 5px;
+            right: auto;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: calc(100% - 4px);
+            white-space: nowrap;
+            font-size: 0.75rem;
+            padding: 2px 4px;
+        }
+        @media (min-width: 1024px) and (max-width: 1199px) {
+            .teacher-control-column .teacher-state-btn {
+                font-size: 0.875rem;
+            }
+            .teacher-state-row .teacher-state-btn .selected-badge {
+                font-size: 0.625rem;
+            }
+        }
+        @media (max-width: 1023px) {
+            .teacher-dashboard-content {
+                grid-template-rows: max-content minmax(0, 1fr);
+            }
+            .teacher-dashboard-content .teacher-control-column {
+                height: auto;
+            }
         }
 
         .problem-mode-btn {
@@ -383,38 +422,8 @@
         @media (max-height: 720px) and (min-width: 1024px) {
             #teacher-dashboard > div { padding-top: 16px; padding-bottom: 16px; gap: 14px; }
             .teacher-control-column { padding: 14px; gap: 10px; }
-            .teacher-control-column .teacher-state-btn { padding-top: 12px; padding-bottom: 12px; }
+            .teacher-control-column .teacher-state-btn { padding-top: 32px; padding-bottom: 8px; }
             .teacher-control-column .teacher-state-btn > .text-3xl { font-size: 1.5rem; line-height: 2rem; }
-        }
-            /* 태블릿 대응: 상태 버튼 3개를 한 줄에 배치해 '종료'가 잘리지 않게 함 */
-        #teacher-dashboard .teacher-control-column {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            align-content: start;
-            gap: 10px;
-            overflow-y: auto;
-        }
-        #teacher-dashboard .teacher-control-column > * { grid-column: 1 / -1; }
-        #teacher-dashboard .teacher-control-column > .teacher-state-btn {
-            grid-column: auto;
-            min-height: 92px;
-            padding: 30px 4px 8px;
-            font-size: 0.875rem;
-            word-break: keep-all;
-        }
-        /* 세로 화면·좁은 화면: 제어판 아래에 순위표를 두고 전체를 스크롤 */
-        @media (max-width: 1023px) {
-            #teacher-dashboard > div > .grid {
-                display: flex;
-                flex-direction: column;
-                overflow-y: auto;
-            }
-            #teacher-dashboard > div > .grid > section { flex: none; height: auto; }
-            #teacher-dashboard > div > .grid > section:last-child { height: 420px; }
-        }
-        @media (max-height: 760px) {
-            #teacher-dashboard { padding: 8px; }
-            #teacher-dashboard > div { height: calc(100dvh - 16px); padding: 12px; gap: 10px; }
         }
     </style>
 </head>
@@ -468,7 +477,7 @@
             <button onclick="returnToStart()" class="shrink-0 bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg font-bold text-sm transition-colors">나가기</button>
         </div>
 
-        <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(270px,0.9fr)_minmax(0,1.7fr)] gap-5 items-stretch overflow-hidden">
+        <div class="teacher-dashboard-content flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(270px,0.9fr)_minmax(0,1.7fr)] gap-5 items-stretch overflow-hidden">
             <section class="teacher-control-column h-full min-h-0 bg-slate-50 rounded-2xl border-2 border-slate-200 p-4 flex flex-col gap-3 overflow-hidden">
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="text-2xl font-bold text-slate-800">🎮 게임 제어</h3>
@@ -487,21 +496,23 @@
                     </div>
                 </div>
 
-                <button id="btn-state-waiting" onclick="teacherSetState('waiting')" class="teacher-state-btn bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-2 px-3 rounded-2xl text-base transition-all shadow-md active:scale-95 flex flex-col items-center justify-center gap-1">
-                    <span class="selected-badge">✔ 선택됨</span>
-                    <span class="text-2xl leading-none">⏳</span>
-                    <span>대기 상태로 (정지)</span>
-                </button>
-                <button id="btn-state-playing" onclick="teacherSetState('playing')" class="teacher-state-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-3 rounded-2xl text-base transition-all shadow-md active:scale-95 flex flex-col items-center justify-center gap-1">
-                    <span class="selected-badge">✔ 선택됨</span>
-                    <span class="text-2xl leading-none">🚀</span>
-                    <span>전체 게임 시작!</span>
-                </button>
-                <button id="btn-state-ended" onclick="teacherSetState('ended')" class="teacher-state-btn bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-3 rounded-2xl text-base transition-all shadow-md active:scale-95 flex flex-col items-center justify-center gap-1">
-                    <span class="selected-badge">✔ 선택됨</span>
-                    <span class="text-2xl leading-none">🛑</span>
-                    <span>종료 및 순위 집계</span>
-                </button>
+                <div class="teacher-state-row">
+                    <button id="btn-state-waiting" onclick="teacherSetState('waiting')" class="teacher-state-btn bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-2 px-3 rounded-2xl text-base transition-all shadow-md active:scale-95 flex flex-col items-center justify-center gap-1">
+                        <span class="selected-badge">✔ 선택됨</span>
+                        <span class="text-2xl leading-none">⏳</span>
+                        <span>대기 상태로<br> (정지)</span>
+                    </button>
+                    <button id="btn-state-playing" onclick="teacherSetState('playing')" class="teacher-state-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-3 rounded-2xl text-base transition-all shadow-md active:scale-95 flex flex-col items-center justify-center gap-1">
+                        <span class="selected-badge">✔ 선택됨</span>
+                        <span class="text-2xl leading-none">🚀</span>
+                        <span>전체 게임<br> 시작!</span>
+                    </button>
+                    <button id="btn-state-ended" onclick="teacherSetState('ended')" class="teacher-state-btn bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-3 rounded-2xl text-base transition-all shadow-md active:scale-95 flex flex-col items-center justify-center gap-1">
+                        <span class="selected-badge">✔ 선택됨</span>
+                        <span class="text-2xl leading-none">🛑</span>
+                        <span>종료 및<br> 순위 집계</span>
+                    </button>
+                </div>
 
                 <div id="teacher-action-feedback" class="text-center text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl hidden">적용되었습니다.</div>
             </section>
