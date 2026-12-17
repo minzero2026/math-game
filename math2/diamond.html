@@ -386,6 +386,36 @@
             .teacher-control-column .teacher-state-btn { padding-top: 12px; padding-bottom: 12px; }
             .teacher-control-column .teacher-state-btn > .text-3xl { font-size: 1.5rem; line-height: 2rem; }
         }
+            /* 태블릿 대응: 상태 버튼 3개를 한 줄에 배치해 '종료'가 잘리지 않게 함 */
+        #teacher-dashboard .teacher-control-column {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            align-content: start;
+            gap: 10px;
+            overflow-y: auto;
+        }
+        #teacher-dashboard .teacher-control-column > * { grid-column: 1 / -1; }
+        #teacher-dashboard .teacher-control-column > .teacher-state-btn {
+            grid-column: auto;
+            min-height: 92px;
+            padding: 30px 4px 8px;
+            font-size: 0.875rem;
+            word-break: keep-all;
+        }
+        /* 세로 화면·좁은 화면: 제어판 아래에 순위표를 두고 전체를 스크롤 */
+        @media (max-width: 1023px) {
+            #teacher-dashboard > div > .grid {
+                display: flex;
+                flex-direction: column;
+                overflow-y: auto;
+            }
+            #teacher-dashboard > div > .grid > section { flex: none; height: auto; }
+            #teacher-dashboard > div > .grid > section:last-child { height: 420px; }
+        }
+        @media (max-height: 760px) {
+            #teacher-dashboard { padding: 8px; }
+            #teacher-dashboard > div { height: calc(100dvh - 16px); padding: 12px; gap: 10px; }
+        }
     </style>
 </head>
 <body>
