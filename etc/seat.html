@@ -1831,12 +1831,16 @@ function finishTeacherRules(approved=false){
 // Mouse double-click, and two quick taps on touchscreens. The second stage
 // is available only while the innocuous program-information page is open.
 function bindCredit(id,action){
- let previousTap=0;
- $(id).addEventListener("dblclick",e=>{e.preventDefault?.();action();});
- $(id).addEventListener("pointerup",e=>{
-  if(e.pointerType!=="touch")return;
-  const now=Date.now();if(previousTap&&now-previousTap<430){previousTap=0;e.preventDefault?.();action();}else previousTap=now;
- });
+ let previousTap=null;
+ $(id).addEventListener("dblclick",e=>{previousTap=null;e.preventDefault?.();action();});
+ // 태블릿에서는 두 번의 touchend만 사용하고, 뒤따르는 합성 클릭을 막는다.
+ $(id).addEventListener("touchend",e=>{
+  if(e.touches?.length||e.changedTouches?.length>1){previousTap=null;return;}
+  if(e.cancelable!==false)e.preventDefault();
+  const now=Date.now(),elapsed=previousTap===null?Infinity:now-previousTap;
+  if(elapsed>=0&&elapsed<600){previousTap=null;action();}else previousTap=now;
+ },{passive:false});
+ $(id).addEventListener("touchcancel",()=>{previousTap=null;});
 }
 bindCredit("homeCredit",openAbout);bindCredit("aboutCredit",openTeacherRules);
 $("aboutClose").addEventListener("click",closePrivateWindow);
