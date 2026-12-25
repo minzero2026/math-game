@@ -916,6 +916,7 @@ td.front-pending{color:#216f70;font-weight:750}
 </dialog>
 <script>
 "use strict";
+let autoSaveReady=false;
 const $=id=>document.getElementById(id);
 const state={students:[],assigned:new Map(),selected:null,latest:null,busy:false,loading:false,capacity:30,layout:null,rowAisleEvery:0,rosterEnd:null,rolling:null,rewards:new Set(),frontRows:new Map(),pairRules:[],partnerHistory:{mode:"off",refs:[]},balance:{enabled:false,levels:[],manual:null},teacherMemo:""};
 let mainSeatEdit=null,rowMoveSession=null,rewardOptionsNo=null,privateStage=null,teacherDraft=null,rosterChoiceDraft=null,teacherPartnerDraft=null,partnerEdit=null,teacherBalanceDraft=null,balanceEdit=null,revealSession=null,revealModeMenu=false;
@@ -2076,6 +2077,7 @@ function refresh(opts){
  $("deleteRoster").disabled=!!mainSeatEdit||state.busy||state.loading||!state.students.length;
  $("extraSeat").textContent="자리 배치 설정 · "+state.capacity+"석";
  updateRosterEnd();redrawBoard();redrawRoster(opts);
+ autoSaveCurrent();
 }
 function clearSeatTextSelection(){
  window.getSelection?.()?.removeAllRanges?.();
@@ -4011,7 +4013,25 @@ if(typeof ResizeObserver==="function"){
  const nameResizeObserver=new ResizeObserver(queueSeatNameFit);nameResizeObserver.observe($("board"));
 }
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(queueSeatNameFit);
-loadHistoryStorage();refresh();
+// 작업 중인 화면 자동 저장 (이 기기의 이 브라우저에만 보관)
+const CURRENT_KEY="random-seat-current-v1";
+function autoSaveCurrent(){
+ if(!autoSaveReady||state.loading||mainSeatEdit||liveShapeSession||revealSession?.edit)return;
+ try{window.localStorage.setItem(CURRENT_KEY,JSON.stringify(canonicalPlan(snapshotPlan())));}
+ catch(e){status("자동 저장에 실패했습니다. ‘지난 자리표’에서 백업 저장(JSON)을 해 주세요.",true);}
+}
+loadHistoryStorage();
+(()=>{
+ let ok=true;
+ try{const v=window.localStorage.getItem(CURRENT_KEY);if(v){applyPlan(JSON.parse(v),false);status("이전에 작업하던 자리표를 불러왔습니다.");}else refresh();}
+ catch(e){ok=false;refresh();status("이전 작업을 불러오지 못했습니다. ‘지난 자리표’를 확인해 주세요.",true);}
+ autoSaveReady=true;
+ // 불러오기에 실패한 경우에는 사용자가 조작하기 전까지 기존 자료를 덮어쓰지 않는다.
+ if(ok)autoSaveCurrent();
+})();
+for(const type of ["click","input","change","keyup"])document.addEventListener(type,()=>setTimeout(autoSaveCurrent,0),true);
+window.addEventListener("pagehide",autoSaveCurrent);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")autoSaveCurrent()});
 </script>
 </body>
 </html>
