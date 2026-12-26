@@ -683,7 +683,7 @@
             
             <button id="confirm-line-btn" class="action-button mt-2" onclick="checkAnswer()">확 인</button>
             
-            <div id="game-instruction" class="text-center text-slate-500 text-xs font-medium mt-1">
+            <div id="game-instruction" aria-live="polite" class="text-center text-slate-500 text-xs font-medium mt-1">
                 다이아몬드 2개를 모두 지나는<br>일차함수식을 완성하세요.
             </div>
         </div>
@@ -1143,17 +1143,17 @@
 
         for (let attempt = 0; attempt < 1200; attempt++) {
             const selectedLines = [];
-            const lineKeys = new Set();
-
-            while (selectedLines.length < 3) {
-                const m = slopeChoices[getRandomInt(0, slopeChoices.length - 1)];
-                const b = getRandomInt(Math.max(-3, bounds.yMin), Math.min(3, bounds.yMax));
-                const key = `${m}:${b}`;
-                const candidates = getIntegerPointsOnLine(m, b, bounds);
-                if (lineKeys.has(key) || candidates.length < 4) continue;
-                lineKeys.add(key);
-                selectedLines.push({ m, b, candidates });
+            // 서로 다른 기울기만 선택하고, 사용할 수 없는 기울기는 건너뜁니다.
+            for (const m of shuffleArray(slopeChoices)) {
+                const options = [];
+                for (let b = Math.max(-3, bounds.yMin); b <= Math.min(3, bounds.yMax); b++) {
+                    const candidates = getIntegerPointsOnLine(m, b, bounds);
+                    if (candidates.length >= 4) options.push({ m, b, candidates });
+                }
+                if (options.length) selectedLines.push(options[getRandomInt(0, options.length - 1)]);
+                if (selectedLines.length === 3) break;
             }
+            if (selectedLines.length < 3) break;
 
             const pointMap = new Map();
             selectedLines.forEach((line, lineIndex) => {
@@ -1182,7 +1182,7 @@
         const fallback = [
             [-5,-5],[-3,-3],[-1,-1],[1,1],[3,3],[5,5],
             [-5,5],[-3,3],[-1,1],[1,-1],[3,-3],[5,-5],
-            [-4,2],[-2,2],[0,2],[2,2],[4,2],[4,-4]
+            [-4,0],[-2,1],[0,2],[2,3],[4,4],[4,-4]
         ];
         return fallback.map(([x,y]) => ({ x, y, active: true }));
     }
@@ -1205,7 +1205,8 @@
         progress.attempts = Math.max(0, Math.min(3, Number(progress.attempts) || 0));
         progress.collected = Math.max(0, Number(progress.collected) || 0);
         progress.lines = Array.isArray(progress.lines) ? progress.lines.slice(0, 3) : [];
-        progress.optimalResult = progress.optimalResult && Array.isArray(progress.optimalResult.lines)
+        progress.optimalResult = progress.optimalResult && progress.optimalResult.rulesVersion === 2 &&
+            Array.isArray(progress.optimalResult.lines)
             ? progress.optimalResult : null;
         progress.showOptimal = Boolean(progress.showOptimal && progress.optimalResult);
         return progress;
@@ -1226,7 +1227,7 @@
     }
 
     function createCollectorCandidate(num, den, b, points) {
-        if (!Number.isFinite(num) || !Number.isFinite(den) || !Number.isFinite(b) || den === 0) return null;
+        if (!Number.isFinite(num) || !Number.isFinite(den) || !Number.isFinite(b) || num === 0 || den === 0) return null;
         num = Math.trunc(num);
         den = Math.trunc(den);
         b = Math.trunc(b);
@@ -1258,7 +1259,7 @@
             .map(point => ({ x: Math.trunc(Number(point.x)), y: Math.trunc(Number(point.y)) }))
             .filter(point => Number.isFinite(point.x) && Number.isFinite(point.y));
 
-        if (safePoints.length === 0) return { count: 0, lines: [], mask: 0 };
+        if (safePoints.length === 0) return { rulesVersion: 2, count: 0, lines: [], mask: 0 };
 
         const byKey = new Map();
         const addCandidate = (num, den, b) => {
@@ -1272,9 +1273,10 @@
         };
 
         safePoints.forEach(point => {
-            addCandidate(0, 1, point.y);
+            // 한 점만 지나는 직선도 서로 다른 세 기울기 중 선택할 수 있도록 합니다.
             addCandidate(1, 1, point.y - point.x);
             addCandidate(-1, 1, point.y + point.x);
+            addCandidate(2, 1, point.y - 2 * point.x);
         });
 
         for (let i = 0; i < safePoints.length; i++) {
@@ -1283,7 +1285,7 @@
                 const second = safePoints[j];
                 const dx = second.x - first.x;
                 const dy = second.y - first.y;
-                if (dx === 0) continue; 
+                if (dx === 0 || dy === 0) continue;
 
                 const divisor = gcdInteger(dy, dx);
                 let num = dy / divisor;
@@ -1297,14 +1299,15 @@
 
         const byMask = new Map();
         Array.from(byKey.values()).forEach(candidate => {
-            const key = String(candidate.mask >>> 0);
+            // 같은 점을 지나는 직선이어도 기울기가 다르면 서로 대체할 수 없습니다.
+            const key = `${candidate.num}/${candidate.den}:${candidate.mask >>> 0}`;
             const existing = byMask.get(key);
             if (!existing || candidate.complexity < existing.complexity) byMask.set(key, candidate);
         });
 
         let candidates = Array.from(byMask.values());
         candidates = candidates.filter((candidate, index) => !candidates.some((other, otherIndex) => {
-            if (index === otherIndex || candidate.mask === other.mask) return false;
+            if (index === otherIndex || candidate.mask === other.mask || candidate.m !== other.m) return false;
             return ((candidate.mask | other.mask) >>> 0) === (other.mask >>> 0);
         }));
         candidates.sort((a, b) => b.count - a.count || a.complexity - b.complexity);
@@ -1326,16 +1329,19 @@
         for (let i = 0; i < candidates.length; i++) {
             consider(candidates[i].mask, [candidates[i]]);
             for (let j = i + 1; j < candidates.length; j++) {
+                if (candidates[i].m === candidates[j].m) continue;
                 const twoMask = (candidates[i].mask | candidates[j].mask) >>> 0;
                 consider(twoMask, [candidates[i], candidates[j]]);
                 if (best.count === safePoints.length && best.lines.length <= 2) continue;
                 for (let k = j + 1; k < candidates.length; k++) {
+                    if (candidates[k].m === candidates[i].m || candidates[k].m === candidates[j].m) continue;
                     consider((twoMask | candidates[k].mask) >>> 0, [candidates[i], candidates[j], candidates[k]]);
                 }
             }
         }
 
         return {
+            rulesVersion: 2,
             count: best.count,
             mask: best.mask,
             lines: best.lines.map(line => ({ num: line.num, den: line.den, m: line.m, b: line.b }))
@@ -1389,6 +1395,10 @@
 
     function updateGameModeUI() {
         const collectorMode = currentProblemMode === 'collector';
+        if (gameInstruction) {
+            gameInstruction.classList.remove('text-red-600', 'font-bold');
+            gameInstruction.classList.add('text-slate-500');
+        }
         if (collectorStatusPanel) collectorStatusPanel.classList.toggle('hidden', !collectorMode);
         if (gameTitleLabel) gameTitleLabel.textContent = collectorMode ? '💎 다이아몬드 수집' : '💎 다이아몬드 맞추기';
         if (levelLabel) levelLabel.textContent = collectorMode ? '🗺️ 판' : '📝 문제';
@@ -1444,7 +1454,7 @@
                 ? (progress.showOptimal
                     ? `컴퓨터의 최적 직선을 표시 중입니다.<br><strong class="text-violet-700">${progress.optimalResult ? progress.optimalResult.count : 0}개</strong>를 수집할 수 있습니다.`
                     : `이번 판에서 <strong class="text-cyan-700">${progress.collected}개</strong>를 수집했습니다.<br>최적 해와 비교하거나 다음 판으로 이동하세요.`)
-                : '직선 3개를 차례로 입력해<br>가능한 많은 다이아몬드를 수집하세요.';
+                : '서로 다른 기울기(0 제외)의 직선 3개로<br>최대한 많은 다이아몬드를 수집하세요.';
         }
     }
 
@@ -1632,6 +1642,22 @@
         if (currentProblemMode === 'collector') {
             const progress = getCollectorProgress();
             if (progress.attempts >= 3) return;
+
+            // 기울기가 0인 수평선은 허용하지 않으며, y=ax+b 형식상 수직선도 입력할 수 없습니다.
+            // 분수는 실제 기울기로 비교하므로 1/2와 2/4도 같은 기울기입니다.
+            const invalidSlopeMessage = !Number.isFinite(equation.m) || equation.m === 0
+                ? '기울기가 0인 직선은 사용할 수 없습니다.'
+                : progress.lines.some(line => line.m === equation.m)
+                    ? '이미 사용한 기울기입니다. 다른 기울기를 입력하세요.'
+                    : '';
+            if (invalidSlopeMessage) {
+                if (gameInstruction) {
+                    gameInstruction.textContent = invalidSlopeMessage;
+                    gameInstruction.classList.remove('text-slate-500');
+                    gameInstruction.classList.add('text-red-600', 'font-bold');
+                }
+                return; // 기회, 점수, 수집 상태를 바꾸지 않습니다.
+            }
 
             const hitIndices = [];
             state.diamonds.forEach((diamond, index) => {
