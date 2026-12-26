@@ -15,43 +15,17 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            overflow: hidden;
-            padding: 10px;
         }
 
         #game-container {
             background-color: white;
             border-radius: 16px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-            padding: 16px;
-            width: 100%;
-            max-width: 920px;
-            max-height: calc(100dvh - 16px);
-            display: flex;
-            flex-direction: row;
-            gap: 18px;
             border: 2px solid #e2e8f0;
-            overflow: hidden;
         }
-        
-        @media (max-width: 900px) {
-            #game-container {
-                flex-direction: column;
-                overflow-y: auto;
-                max-height: calc(100dvh - 12px);
-                padding: 14px;
-                gap: 14px;
-            }
-        }
-
-        #left-panel { flex: 1.85; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-        #right-panel { flex: 1; display: flex; flex-direction: column; gap: 11px; min-width: 0; }
 
         #canvas-container {
             position: relative;
-            width: 100%;
-            aspect-ratio: 1 / 1;
             border: 2px solid #475569;
             border-radius: 12px;
             overflow: hidden;
@@ -425,6 +399,363 @@
             .teacher-control-column .teacher-state-btn { padding-top: 32px; padding-bottom: 8px; }
             .teacher-control-column .teacher-state-btn > .text-3xl { font-size: 1.5rem; line-height: 2rem; }
         }
+        /* 화면 전체에는 스크롤을 만들지 않고, 실제 iframe 뷰포트에 맞춰 배치합니다. */
+        html, body { width: 100%; height: 100%; height: 100dvh; overflow: hidden; }
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            min-height: 0;
+            padding: clamp(4px, 1vmin, 12px);
+            overscroll-behavior: none;
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            max-width: none;
+            max-height: none;
+            min-width: 0;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, clamp(228px, 32vw, 430px));
+            grid-template-rows: minmax(0, 1fr);
+            padding: clamp(5px, 1.4vmin, 16px);
+            gap: clamp(6px, 1.8vmin, 18px);
+            overflow: hidden;
+        }
+        #left-panel, #right-panel {
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: clamp(4px, 1vmin, 10px);
+        }
+        #left-panel { overflow: hidden; }
+        #left-panel > h1 {
+            flex: 0 0 auto;
+            min-width: 0;
+            font-size: clamp(0.85rem, 2.1vmin, 1.25rem);
+            line-height: 1.2;
+            gap: 6px;
+            margin: 0;
+        }
+        #game-title-label { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        #student-name-display {
+            display: block;
+            flex: 0 1 auto;
+            max-width: 48%;
+            min-width: 0;
+            padding: 2px 6px;
+            font-size: clamp(0.7rem, 1.8vmin, 1rem);
+        }
+        #student-name-display.hidden { display: none; }
+
+        #canvas-container {
+            /* 직사각형도 허용하되, JS에서 x축과 y축의 단위 간격은 동일하게 유지합니다. */
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 0;
+            width: 100%;
+            height: auto;
+            aspect-ratio: auto;
+        }
+        #right-panel {
+            container-type: inline-size;
+            justify-content: center;
+            --eq-step: clamp(34px, 17cqw, 56px);
+            --eq-sign: clamp(24px, 11cqw, 38px);
+            --eq-height: clamp(24px, 5.8dvh, 40px);
+            --control-gap: clamp(4px, 1dvh, 10px);
+        }
+        #right-panel > div:first-child { flex: 0 0 auto; gap: 5px; }
+        #prev-btn, #next-level-btn {
+            padding: clamp(4px, 1dvh, 8px) clamp(6px, 2.8cqw, 20px);
+            font-size: clamp(0.72rem, 4.2cqw, 0.88rem);
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        /* 점수와 판 번호를 한 줄에 두어 게임판 및 결과 영역을 넓게 확보합니다. */
+        .dashboard-panel {
+            flex: 0 0 auto;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: clamp(5px, 2cqw, 10px);
+            padding: clamp(4px, 1.3dvh, 12px);
+        }
+        .dashboard-panel > div:nth-child(2) { display: none; }
+        .dashboard-panel > div { min-width: 0; gap: 4px; font-size: clamp(0.72rem, 4.2cqw, 1rem); line-height: 1.25; }
+        .dashboard-panel > div > span:first-child { white-space: nowrap; }
+        #score, #level-display {
+            font-size: clamp(0.85rem, 5.2cqw, 1.4rem);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+            overflow-wrap: anywhere;
+            text-align: right;
+        }
+
+        #collector-status-panel:not(.hidden) {
+            display: flex;
+            flex: 0 1 auto;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            gap: clamp(3px, 0.8dvh, 8px);
+        }
+        #collector-status-panel { padding: clamp(4px, 1.1dvh, 10px); }
+        #collector-status-panel > div:first-child { flex: 0 0 auto; gap: 4px; font-size: clamp(0.7rem, 4cqw, 0.88rem); line-height: 1.2; }
+        #collector-line-colors { flex: 0 0 auto; margin-top: 0; gap: 3px; flex-wrap: wrap; line-height: 1.2; }
+        #collector-line-colors > span { padding: 3px 5px; font-size: clamp(0.62rem, 3.6cqw, 0.75rem); white-space: nowrap; }
+        #collector-result-tools:not(.hidden) {
+            display: flex;
+            flex: 0 1 auto;
+            flex-direction: column;
+            min-height: 0;
+        }
+        #collector-result-tools { margin-top: 0; padding-top: 4px; }
+        #collector-result-tools > div:first-child { flex: 0 0 auto; gap: 4px; }
+        #collector-optimal-toggle { padding: 4px 6px; font-size: clamp(0.62rem, 3.8cqw, 0.75rem); }
+        #collector-optimal-summary {
+            min-height: 0;
+            flex: 0 1 auto;
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            margin-top: 4px;
+            padding: 5px 7px;
+        }
+        #collector-optimal-equations > span { max-width: 100%; overflow-wrap: anywhere; }
+
+        .controls-wrapper {
+            flex: 0 0 auto;
+            min-width: 0;
+            padding: clamp(5px, 1.5dvh, 14px);
+            gap: var(--control-gap);
+        }
+        .controls-wrapper > .equation-caption {
+            font-size: clamp(0.75rem, 4.3cqw, 1rem);
+            line-height: 1.2;
+            padding: 2px 10px;
+        }
+        .equation-text {
+            width: 100%;
+            min-width: 0;
+            font-size: clamp(0.95rem, 6.5cqw, 1.55rem);
+            gap: clamp(2px, 1.5cqw, 6px);
+        }
+        .equation-label { min-width: clamp(24px, 12cqw, 46px); }
+        .signed-term { gap: clamp(2px, 1.3cqw, 6px); }
+        .x-symbol { min-width: clamp(9px, 5cqw, 18px); margin: 0; }
+        .fraction-input, .number-stepper { width: var(--eq-step); flex: 0 0 var(--eq-step); }
+        .fraction-input { gap: 2px; }
+        .fraction-input .number-stepper { flex: 0 0 var(--eq-height); }
+        .fraction-line { height: 2px; flex: 0 0 2px; }
+        .number-stepper {
+            height: var(--eq-height);
+            grid-template-columns: minmax(0, 1fr) clamp(10px, 4.7cqw, 16px);
+        }
+        .number-input { font-size: clamp(0.75rem, 5.2cqw, 1.18rem); }
+        .sign-display, .sign-display.is-minus {
+            width: var(--eq-sign);
+            flex: 0 0 var(--eq-sign);
+            height: var(--eq-height);
+            font-size: clamp(1rem, 7cqw, 1.5rem);
+        }
+        .action-button { margin-top: 0; padding: clamp(5px, 1.3dvh, 10px) 6px; font-size: clamp(0.8rem, 4.8cqw, 1.15rem); line-height: 1.2; }
+        #game-instruction { margin-top: 0; font-size: clamp(0.68rem, 3.6cqw, 0.78rem); line-height: 1.3; overflow-wrap: anywhere; }
+        /* 세 직선 제출이 끝난 뒤에는 사용할 수 없는 입력칸을 접고 최적 해를 표시합니다. */
+        #game-container.collector-round-complete .equation-caption,
+        #game-container.collector-round-complete .equation-text { display: none; }
+
+        /* 세로 화면: 위쪽 그래프와 아래쪽 조작부. 가로 태블릿은 좁아도 좌우형을 유지합니다. */
+        @media (orientation: portrait) and (max-width: 700px) {
+            #game-container {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr) auto;
+            }
+            #right-panel {
+                max-height: 65dvh;
+                justify-content: flex-end;
+                --eq-height: clamp(24px, 4.9dvh, 36px);
+            }
+            #collector-optimal-summary { max-height: 20dvh; }
+        }
+        @media (max-height: 440px) {
+            #right-panel { gap: 4px; --control-gap: 3px; --eq-height: clamp(23px, 6.7dvh, 29px); }
+            #collector-line-colors > span { padding: 2px 4px; }
+            .controls-wrapper { padding: 5px; }
+            #game-container { gap: 6px; }
+            .equation-caption { font-size: 0.74rem; }
+        }
+
+        /* 시작 화면·교사 화면·종료 팝업도 외부 스크롤 없이 내부 영역만 움직입니다. */
+        #startup-overlay, #waiting-screen, #end-screen, #top3-result-modal { padding: clamp(5px, 1.6vmin, 16px); overflow: hidden; }
+        .startup-card { max-height: 100%; min-height: 0; transform: none; overscroll-behavior: contain; }
+        #waiting-screen > div { max-height: 100%; max-width: 100%; padding: clamp(10px, 4vmin, 40px); overflow-y: auto; }
+        #teacher-dashboard { padding: clamp(5px, 1.6vmin, 24px); }
+        #teacher-dashboard > div {
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            max-width: none;
+            padding: clamp(7px, 1.7vmin, 24px);
+            gap: clamp(6px, 1.6vmin, 20px);
+        }
+        #teacher-dashboard > div > div:first-child { padding-bottom: clamp(4px, 1.1vmin, 14px); gap: 7px; }
+        #teacher-dashboard h2, #teacher-dashboard h3 { font-size: clamp(1rem, 3vmin, 1.6rem); line-height: 1.25; }
+        #teacher-dashboard .teacher-dashboard-content {
+            grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.55fr);
+            grid-template-rows: minmax(0, 1fr);
+            gap: clamp(6px, 1.6vmin, 20px);
+        }
+        .teacher-dashboard-content > section { min-width: 0; min-height: 0; height: 100%; padding: clamp(5px, 1.5vmin, 18px); }
+        .teacher-dashboard-content .teacher-control-column { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; gap: clamp(5px, 1.2vmin, 12px); }
+        .teacher-control-column > * { flex-shrink: 0; }
+        .teacher-control-column .teacher-state-btn { min-height: clamp(66px, 15dvh, 116px); padding: 22px 3px 5px; font-size: clamp(0.7rem, 1.6vmin, 0.95rem); }
+        .teacher-state-row { gap: clamp(4px, 1vmin, 10px); }
+        .teacher-state-row .teacher-state-btn .selected-badge { top: 3px; font-size: clamp(0.58rem, 1.4vmin, 0.75rem); }
+        .teacher-control-column .teacher-state-btn > .text-2xl { font-size: clamp(1rem, 3vmin, 1.5rem); }
+        .problem-mode-btn { min-height: clamp(29px, 6dvh, 43px); padding: 4px 5px; }
+        @media (orientation: portrait) and (max-width: 700px) {
+            #teacher-dashboard .teacher-dashboard-content { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); }
+        }
+        #top3-result-modal > div, #end-screen > div { max-height: 100%; min-height: 0; }
+        @media (max-height: 520px) {
+            #startup-overlay > div, #waiting-screen > div, #end-screen > div, #top3-result-modal > div { animation: none; }
+        }
+        #top3-podium-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+        #end-screen > div { padding: clamp(8px, 2.5vmin, 32px); overflow: hidden; gap: clamp(4px, 1vmin, 10px); }
+        #end-screen > div > h2 { flex: 0 0 auto; font-size: clamp(1.2rem, 5vmin, 2.25rem); margin-bottom: 0; }
+        #end-screen > div > p { flex: 0 0 auto; margin-bottom: 0; font-size: clamp(0.85rem, 3vmin, 1.25rem); }
+        #end-screen > div > div { flex: 0 1 auto; min-height: 0; margin-bottom: 0; display: flex; flex-direction: column; padding: clamp(5px, 1.6vmin, 16px); }
+        #end-screen > div > div > h3 { flex: 0 0 auto; margin-bottom: 4px; }
+        #end-screen > div > div > div { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+        #end-screen > div > button { flex: 0 0 auto; padding: clamp(6px, 1.6vmin, 12px); }
+        button.sign-display { padding: 0; cursor: pointer; touch-action: manipulation; border-color: #f59e0b; background-color: #fff; box-shadow: 0 3px 0 #d97706; }
+        button.sign-display:active { transform: translateY(2px); box-shadow: 0 1px 0 #d97706; }
+        button.sign-display:disabled { opacity: 0.4; cursor: not-allowed; }
+        /* 공통 안내창: 화면 전체를 가리고, 짧은 화면에서는 메시지만 스크롤합니다. */
+        #notice-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 140;
+            display: grid;
+            grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+            place-items: center;
+            padding: clamp(6px, 2vmin, 20px);
+            overflow: hidden;
+            background: rgba(15, 23, 42, 0.7);
+            overscroll-behavior: contain;
+        }
+        #notice-modal[hidden] { display: none !important; }
+        #notice-dialog {
+            box-sizing: border-box;
+            width: min(100%, 400px);
+            max-height: 100%;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: clamp(8px, 2vmin, 14px);
+            padding: clamp(10px, 3vmin, 20px);
+            overflow: hidden;
+            border-radius: 18px;
+            background: #fff;
+            box-shadow: 0 16px 48px rgba(15, 23, 42, 0.3);
+        }
+        #notice-message {
+            min-height: 0;
+            flex: 0 1 auto;
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            overflow-wrap: anywhere;
+            margin: 0;
+            text-align: left;
+            color: #1e293b;
+            font-size: clamp(0.9rem, 2.6vmin, 1rem);
+            font-weight: 700;
+            line-height: 1.5;
+        }
+        #notice-ok {
+            flex-shrink: 0;
+            align-self: flex-end;
+            padding: clamp(7px, 1.8vmin, 12px) clamp(14px, 4vmin, 24px);
+            border-radius: 10px;
+            background: #2563eb;
+            color: #fff;
+            font-weight: 700;
+            line-height: 1.25;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        #notice-ok:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+        /* 기록 초기화 전용 팝업: 브라우저 기본 confirm/alert 없이 iframe 안에서 동작합니다. */
+        #leaderboard-reset-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 130;
+            display: grid;
+            grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+            place-items: center;
+            padding: clamp(6px, 2vmin, 20px);
+            overflow: hidden;
+            background: rgba(15, 23, 42, 0.7);
+            overscroll-behavior: contain;
+        }
+        #leaderboard-reset-modal[hidden],
+        #leaderboard-reset-modal [hidden] { display: none !important; }
+        #leaderboard-reset-dialog {
+            width: min(100%, 440px);
+            max-height: 100%;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: clamp(12px, 3vmin, 24px);
+            gap: clamp(8px, 2vmin, 16px);
+            border: 2px solid #e2e8f0;
+            border-radius: 18px;
+            background: #fff;
+            box-shadow: 0 16px 48px rgba(15, 23, 42, 0.3);
+        }
+        #leaderboard-reset-title {
+            flex: 0 0 auto;
+            margin: 0;
+            color: #1e293b;
+            font-size: clamp(1.05rem, 3.5vmin, 1.4rem);
+            line-height: 1.3;
+            font-weight: 800;
+        }
+        #leaderboard-reset-copy {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            color: #334155;
+            font-size: clamp(0.86rem, 2.6vmin, 1rem);
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+        #leaderboard-reset-copy p { margin: 0; }
+        #leaderboard-reset-copy .reset-warning { color: #b91c1c; font-size: 0.85em; margin-top: 6px; }
+        #leaderboard-reset-actions { flex-shrink: 0; display: flex; justify-content: flex-end; gap: 8px; }
+        #leaderboard-reset-actions button {
+            flex: 0 1 auto;
+            min-width: 0;
+            padding: clamp(7px, 1.8vmin, 12px) clamp(14px, 4vmin, 24px);
+            border-radius: 10px;
+            background: #334155;
+            color: #fff;
+            font-size: clamp(0.85rem, 2.5vmin, 1rem);
+            font-weight: 700;
+            line-height: 1.25;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        #leaderboard-reset-actions #leaderboard-reset-cancel { background: #e2e8f0; color: #334155; }
+        #leaderboard-reset-actions .reset-danger { background: #dc2626; }
+        #leaderboard-reset-actions button:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
     </style>
 </head>
 <body>
@@ -520,7 +851,7 @@
             <section class="h-full min-h-0 bg-slate-50 rounded-2xl border-2 border-slate-200 p-5 md:p-6 min-w-0 flex flex-col overflow-hidden">
                 <div class="shrink-0 flex justify-between items-center gap-3 mb-4">
                     <h3 class="text-2xl font-bold text-slate-800">🏆 실시간 점수</h3>
-                    <button onclick="clearLeaderboard()" class="shrink-0 bg-slate-700 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-lg text-sm transition-colors shadow-sm">기록 초기화</button>
+                    <button type="button" id="leaderboard-reset-open" onclick="clearLeaderboard()" class="shrink-0 bg-slate-700 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-lg text-sm transition-colors shadow-sm">기록 초기화</button>
                 </div>
                 <div id="teacher-leaderboard-scroll" class="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2 bg-white rounded-xl border border-slate-200 p-2">
                     <ul id="teacher-leaderboard-list" class="flex flex-col gap-2">
@@ -528,6 +859,89 @@
                     </ul>
                 </div>
             </section>
+        </div>
+    </div>
+</div>
+
+<!-- 안내 팝업: 브라우저 기본 알림창 없이 구글 사이트(iframe)에서도 보입니다. -->
+<div id="notice-modal" hidden>
+    <div id="notice-dialog" role="alertdialog" aria-modal="true" aria-labelledby="notice-message">
+        <p id="notice-message"></p>
+        <button type="button" id="notice-ok">확인</button>
+    </div>
+</div>
+<script>
+    const noticeModal = document.getElementById('notice-modal');
+    const noticeMessage = document.getElementById('notice-message');
+    const noticeOk = document.getElementById('notice-ok');
+    let noticeReturnFocus = null;
+    let noticeBackground = [];
+
+    function showNotice(message, returnFocusTarget = null) {
+        if (noticeModal.hidden) {
+            noticeReturnFocus = returnFocusTarget || document.activeElement;
+            noticeModal.hidden = false;
+            // 다른 팝업이 이미 비활성화한 영역은 그 상태를 보존합니다.
+            noticeBackground = Array.from(document.body.children)
+                .filter(element => element !== noticeModal && !['SCRIPT', 'STYLE', 'LINK'].includes(element.tagName))
+                .map(element => ({ element, wasInert: element.hasAttribute('inert') }));
+            noticeBackground.forEach(({ element }) => element.setAttribute('inert', ''));
+        } else if (returnFocusTarget) {
+            noticeReturnFocus = returnFocusTarget;
+        }
+        noticeMessage.textContent = message;
+        noticeOk.focus({ preventScroll: true });
+    }
+
+    function closeNotice() {
+        if (noticeModal.hidden) return;
+        noticeModal.hidden = true;
+        noticeBackground.forEach(({ element, wasInert }) => {
+            if (!wasInert) element.removeAttribute('inert');
+        });
+        noticeBackground = [];
+        const target = noticeReturnFocus;
+        noticeReturnFocus = null;
+        // 확인(또는 ESC) 후에만 해당 입력란이나 원래 버튼으로 포커스를 복원합니다.
+        if (target instanceof HTMLElement && target.isConnected && target.getClientRects().length &&
+            !target.closest('[inert], [hidden]') && !target.disabled) {
+            target.focus({ preventScroll: true });
+        }
+    }
+
+    noticeOk.addEventListener('click', closeNotice);
+    // 키보드 탭 이동이나 다른 코드의 focus() 호출로 팝업 밖으로 벗어나지 않게 합니다.
+    document.addEventListener('keydown', event => {
+        if (noticeModal.hidden) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            closeNotice();
+        } else if (event.key === 'Tab' || !noticeModal.contains(event.target)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            noticeOk.focus({ preventScroll: true });
+        }
+    }, true);
+    document.addEventListener('focusin', event => {
+        if (!noticeModal.hidden && !noticeModal.contains(event.target)) {
+            event.stopImmediatePropagation();
+            noticeOk.focus({ preventScroll: true });
+        }
+    }, true);
+</script>
+
+<!-- 교사 기록 초기화 확인 및 완료 안내 팝업 -->
+<div id="leaderboard-reset-modal" hidden>
+    <div id="leaderboard-reset-dialog" role="alertdialog" aria-modal="true" aria-labelledby="leaderboard-reset-title" aria-describedby="leaderboard-reset-message leaderboard-reset-warning">
+        <h2 id="leaderboard-reset-title">기록 초기화</h2>
+        <div id="leaderboard-reset-copy" aria-live="polite">
+            <p id="leaderboard-reset-message">모든 학생의 점수를 지우고 새 게임으로 초기화할까요?</p>
+            <p id="leaderboard-reset-warning" class="reset-warning">초기화한 기록은 복구할 수 없습니다.</p>
+        </div>
+        <div id="leaderboard-reset-actions">
+            <button type="button" id="leaderboard-reset-cancel">취소</button>
+            <button type="button" id="leaderboard-reset-action" class="reset-danger">초기화</button>
         </div>
     </div>
 </div>
@@ -644,12 +1058,12 @@
         </div>
 
         <div class="controls-wrapper">
-            <span class="text-base font-bold text-slate-700 bg-white px-4 py-1 rounded-full shadow-sm">함수식 입력</span>
+            <span class="equation-caption text-base font-bold text-slate-700 bg-white px-4 py-1 rounded-full shadow-sm">함수식 입력 · 부호는 눌러서 변경</span>
             
             <div class="equation-text" aria-label="일차함수식 입력">
                 <span class="equation-label">y =</span>
                 <span class="signed-term">
-                    <span id="slope-sign-auto" class="sign-display" aria-label="기울기 부호">+</span>
+                    <button type="button" id="slope-sign-auto" class="sign-display equation-stepper" data-label="기울기 부호" aria-label="기울기 부호 +, 누르면 바뀜" onclick="toggleSign('numerator','slope-sign-auto')">+</button>
                     <span class="fraction-input">
                         <span class="number-stepper">
                             <input type="text" id="numerator" class="number-input" value="1" data-signed-value="1" inputmode="numeric" aria-label="기울기 분자">
@@ -670,7 +1084,7 @@
                 </span>
                 <span class="x-symbol">x</span>
                 <span class="signed-term">
-                    <span id="constant-sign-auto" class="sign-display" aria-label="상수항 부호">+</span>
+                    <button type="button" id="constant-sign-auto" class="sign-display equation-stepper" data-label="상수항 부호" aria-label="상수항 부호 +, 누르면 바뀜" onclick="toggleSign('y-intercept','constant-sign-auto')">+</button>
                     <span class="number-stepper">
                         <input type="text" id="y-intercept" class="number-input" value="0" data-signed-value="0" inputmode="numeric" aria-label="상수항">
                         <span class="stepper-buttons" aria-hidden="true">
@@ -793,61 +1207,92 @@
     const gameContainer = document.getElementById('game-container');
     const teacherDashboard = document.getElementById('teacher-dashboard');
 
-    function updateAutomaticSign(signElementId, value) {
+    function renderSign(input, signElementId) {
         const signElement = document.getElementById(signElementId);
         if (!signElement) return;
-        const isNegative = Number(value) < 0;
+        const isNegative = input.dataset.negative === 'true';
         signElement.textContent = isNegative ? '−' : '+';
         signElement.classList.toggle('is-minus', isNegative);
+        signElement.setAttribute('aria-label', `${signElement.dataset.label} ${isNegative ? '−' : '+'}, 누르면 바뀜`);
+    }
+
+    // 부호(버튼)와 크기(입력칸)를 따로 보관합니다.
+    function storeSignedValue(input, magnitude) {
+        const negative = input.dataset.negative === 'true';
+        input.dataset.signedValue = String(negative && magnitude !== 0 ? -magnitude : magnitude);
+    }
+
+    function toggleSign(inputId, signElementId) {
+        const input = document.getElementById(inputId);
+        if (!input || input.disabled) return;
+        commitSignedControl(inputId, signElementId);
+        input.dataset.negative = String(input.dataset.negative !== 'true');
+        storeSignedValue(input, Math.abs(Number(input.dataset.signedValue || 0)));
+        renderSign(input, signElementId);
     }
 
     function setSignedControlValue(inputId, signElementId, value) {
         const input = document.getElementById(inputId);
         if (!input) return;
-        const integerValue = Number.isFinite(Number(value)) ? Math.trunc(Number(value)) : 0;
+        const parsed = Number(value);
+        const integerValue = Number.isSafeInteger(parsed) ? parsed : 0;
+        input.dataset.invalid = 'false';
+        input.dataset.negative = String(integerValue < 0);
         input.dataset.signedValue = String(integerValue);
         input.value = String(Math.abs(integerValue));
         input.dataset.renderedValue = input.value;
         input.dataset.dirty = 'false';
-        updateAutomaticSign(signElementId, integerValue);
+        renderSign(input, signElementId);
     }
 
     function getSignedControlValue(inputId, signElementId) {
         const input = document.getElementById(inputId);
         if (!input) return 0;
         commitSignedControl(inputId, signElementId);
-        return Number(input.dataset.signedValue || 0);
+        return input.dataset.invalid === 'true' ? NaN : Number(input.dataset.signedValue || 0);
     }
 
     function commitSignedControl(inputId, signElementId) {
         const input = document.getElementById(inputId);
         if (!input) return;
         const isDirty = input.dataset.dirty === 'true' || input.value !== (input.dataset.renderedValue ?? input.value);
-        if (!isDirty) {
-            updateAutomaticSign(signElementId, Number.parseInt(input.dataset.signedValue || '0', 10) || 0);
+        if (!isDirty) return;
+        const normalized = String(input.value).trim().replace(/−/g, '-');
+        const value = Number(normalized);
+        if (!/^[+-]?\d+$/.test(normalized) || !Number.isSafeInteger(value)) {
+            input.dataset.invalid = 'true';
             return;
         }
-        const normalized = String(input.value).trim().replace(/−/g, '-');
-        let value = Number.parseInt(normalized, 10);
-        if (!Number.isFinite(value)) {
-            value = Number.parseInt(input.dataset.signedValue || '0', 10) || 0;
-        }
-        setSignedControlValue(inputId, signElementId, value);
+        // 부호를 직접 쓴 경우에만 부호를 바꾸고, 숫자만 쓰면 버튼의 부호를 유지합니다.
+        if (/^[+-]/.test(normalized)) input.dataset.negative = String(normalized.startsWith('-'));
+        input.dataset.invalid = 'false';
+        input.value = String(Math.abs(value));
+        input.dataset.renderedValue = input.value;
+        input.dataset.dirty = 'false';
+        storeSignedValue(input, Math.abs(value));
+        renderSign(input, signElementId);
     }
 
     function stepSignedControl(inputId, signElementId, delta) {
         const input = document.getElementById(inputId);
         if (!input || input.disabled) return;
         commitSignedControl(inputId, signElementId);
-        const current = Number.parseInt(input.dataset.signedValue || '0', 10) || 0;
-        setSignedControlValue(inputId, signElementId, current + delta);
+        const next = Math.max(0, Math.abs(Number(input.dataset.signedValue || 0)) + delta);
+        if (!Number.isSafeInteger(next)) return;
+        input.dataset.invalid = 'false';
+        input.value = String(next);
+        input.dataset.renderedValue = input.value;
+        input.dataset.dirty = 'false';
+        storeSignedValue(input, next);
         input.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     function setPositiveControlValue(inputId, value) {
         const input = document.getElementById(inputId);
         if (!input) return;
-        const positiveValue = Math.max(1, Math.abs(Math.trunc(Number(value) || 1)));
+        const parsed = Number(value);
+        const positiveValue = Number.isSafeInteger(parsed) && parsed !== 0 ? Math.abs(parsed) : 1;
+        input.dataset.invalid = 'false';
         input.dataset.positiveValue = String(positiveValue);
         input.value = String(positiveValue);
     }
@@ -856,9 +1301,10 @@
         const input = document.getElementById(inputId);
         if (!input) return;
         const normalized = String(input.value).trim().replace(/−/g, '-');
-        let value = Number.parseInt(normalized, 10);
-        if (!Number.isFinite(value) || value === 0) {
-            value = Number.parseInt(input.dataset.positiveValue || '1', 10) || 1;
+        const value = Number(normalized);
+        if (!/^[+-]?\d+$/.test(normalized) || !Number.isSafeInteger(value) || value <= 0) {
+            input.dataset.invalid = 'true';
+            return;
         }
         setPositiveControlValue(inputId, value);
     }
@@ -868,7 +1314,8 @@
         if (!input || input.disabled) return;
         commitPositiveControl(inputId);
         const current = Number.parseInt(input.dataset.positiveValue || '1', 10) || 1;
-        setPositiveControlValue(inputId, Math.max(1, current + delta));
+        const next = Math.max(1, current + delta);
+        setPositiveControlValue(inputId, Number.isSafeInteger(next) ? next : current);
         input.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
@@ -914,7 +1361,13 @@
     function resizeCanvases() {
         const width = canvasContainer.clientWidth;
         const height = canvasContainer.clientHeight;
-        [gridCanvas, graphCanvas, gameCanvas].forEach(c => { c.width = width; c.height = height; });
+        if (width <= 0 || height <= 0) return;
+        // 가로·세로 중 작은 변을 기준으로 잡아 어떤 화면에서도 x,y축 모두 -7~7을 포함합니다.
+        config.gridSize = Math.min(width, height) / 14;
+        [gridCanvas, graphCanvas, gameCanvas].forEach(c => {
+            if (c.width !== width) c.width = width;
+            if (c.height !== height) c.height = height;
+        });
         config.xMax = width / (2 * config.gridSize);
         config.xMin = -config.xMax;
         config.yMax = height / (2 * config.gridSize);
@@ -942,12 +1395,21 @@
         gridCtx.moveTo(originX, 0); gridCtx.lineTo(originX, height);
         gridCtx.stroke();
 
-        gridCtx.fillStyle = config.axisColor; gridCtx.font = '12px Inter';
+        const fontSize = Math.max(8, Math.min(12, config.gridSize * 0.48));
+        const labelOffset = Math.max(3, Math.min(8, config.gridSize * 0.24));
+        const labelStep = Math.max(1, Math.ceil(11 / config.gridSize));
+        gridCtx.fillStyle = config.axisColor; gridCtx.font = `${fontSize}px Inter`;
         gridCtx.textAlign = 'center'; gridCtx.textBaseline = 'top';
-        for (let x = Math.ceil(config.xMin); x <= config.xMax; x++) { if (x !== 0) gridCtx.fillText(x, toPixelX(x), originY + 8); }
+        for (let x = Math.ceil(config.xMin); x <= config.xMax; x++) {
+            const px = toPixelX(x);
+            if (x !== 0 && x % labelStep === 0 && px >= fontSize && px <= width - fontSize) gridCtx.fillText(x, px, originY + labelOffset);
+        }
         gridCtx.textAlign = 'right'; gridCtx.textBaseline = 'middle';
-        for (let y = Math.ceil(config.yMin); y <= config.yMax; y++) { if (y !== 0) gridCtx.fillText(y, originX - 8, toPixelY(y)); }
-        gridCtx.textAlign = 'right'; gridCtx.textBaseline = 'top'; gridCtx.fillText('O', originX - 8, originY + 8);
+        for (let y = Math.ceil(config.yMin); y <= config.yMax; y++) {
+            const py = toPixelY(y);
+            if (y !== 0 && y % labelStep === 0 && py >= fontSize && py <= height - fontSize) gridCtx.fillText(y, originX - labelOffset, py);
+        }
+        gridCtx.textAlign = 'right'; gridCtx.textBaseline = 'top'; gridCtx.fillText('O', originX - labelOffset, originY + labelOffset);
     }
 
     function drawDiamond(ctx, cx, cy, active, sparkleProgress = 0) {
@@ -1395,6 +1857,7 @@
 
     function updateGameModeUI() {
         const collectorMode = currentProblemMode === 'collector';
+        gameContainer.classList.remove('collector-round-complete');
         if (gameInstruction) {
             gameInstruction.classList.remove('text-red-600', 'font-bold');
             gameInstruction.classList.add('text-slate-500');
@@ -1418,6 +1881,7 @@
         const progress = getCollectorProgress();
         const completed = progress.attempts >= 3 || state.diamonds.every(d => !d.active);
         const locked = completed || state.isResolvingHits;
+        gameContainer.classList.toggle('collector-round-complete', completed && !state.isResolvingHits);
         if (collectorLineCount) collectorLineCount.textContent = `${Math.min(progress.attempts + 1, 3)} / 3`;
         if (collectorCollectedCount) collectorCollectedCount.textContent = `${progress.collected}개`;
         if (collectorResultTools) collectorResultTools.classList.toggle('hidden', !completed);
@@ -1434,7 +1898,9 @@
                 const difference = progress.optimalResult.count - progress.collected;
                 collectorOptimalComparison.textContent = difference > 0
                     ? `컴퓨터가 ${difference}개 더 수집할 수 있습니다.`
-                    : '축하합니다! 컴퓨터의 최적 기록과 같습니다.';
+                    : difference === 0
+                        ? '축하합니다! 컴퓨터의 최적 기록과 같습니다.'
+                        : '이전 판정 방식으로 저장된 기록이 포함되어 있습니다.';
             }
             if (collectorOptimalEquations) {
                 collectorOptimalEquations.innerHTML = progress.optimalResult.lines.map((line, index) =>
@@ -1571,7 +2037,9 @@
         state.isResolvingHits = true;
         updateGameModeUI();
         let frame = 0; const maxFrames = 20;
+        const diamonds = state.diamonds;
         function animate() {
+            if (state.diamonds !== diamonds) return; // 애니메이션 중 판이 바뀐 경우
             gameCtx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
             state.diamonds.forEach((d, i) => {
                 if (!hitIndices.includes(i)) {
@@ -1616,57 +2084,75 @@
     function readEquationInput() {
         const signedNumerator = getSignedControlValue('numerator', 'slope-sign-auto');
         commitPositiveControl('denominator');
-        const denominator = Number.parseInt(denominatorInput.dataset.positiveValue || denominatorInput.value, 10);
+        const denominator = denominatorInput.dataset.invalid === 'true'
+            ? NaN : Number(denominatorInput.dataset.positiveValue || denominatorInput.value);
         const signedConstant = getSignedControlValue('y-intercept', 'constant-sign-auto');
 
-        if (!Number.isFinite(signedNumerator) || !Number.isFinite(denominator) || !Number.isFinite(signedConstant)) {
-            return null;
-        }
-        if (denominator <= 0) {
-            setPositiveControlValue('denominator', 1);
-            return null;
-        }
+        if (![signedNumerator, denominator, signedConstant].every(Number.isSafeInteger) || denominator <= 0) return null;
+        const divisor = gcdInteger(signedNumerator, denominator);
+        const num = signedNumerator / divisor;
+        const den = denominator / divisor;
+        // 숫자형 m은 그래프 그리기 전용, num/den으로 정답 및 기울기를 정확하게 판정합니다.
+        return { num, den, m: num / den, b: signedConstant };
+    }
 
-        return {
-            m: signedNumerator / denominator,
-            b: signedConstant
-        };
+    function equationPassesPoint(equation, point) {
+        if (![point.x, point.y, equation.num, equation.den, equation.b].every(Number.isSafeInteger) || equation.den <= 0) return false;
+        // (분자)x = (y - 상수항)(분모): BigInt로 비교하므로 오차 및 곱셈 범위 초과가 없습니다.
+        return BigInt(equation.num) * BigInt(point.x) ===
+            (BigInt(point.y) - BigInt(equation.b)) * BigInt(equation.den);
+    }
+
+    function sameCollectorSlope(line, equation) {
+        if (Number.isSafeInteger(line.num) && Number.isSafeInteger(line.den) && line.den > 0) {
+            return BigInt(line.num) * BigInt(equation.den) === BigInt(equation.num) * BigInt(line.den);
+        }
+        // 이전 버전에서 저장한 직선은 기존 기울기 값으로 비교하여 이어하기를 지원합니다.
+        return line.m === equation.m;
+    }
+
+    function showEquationFeedback(message) {
+        if (!gameInstruction) return;
+        gameInstruction.textContent = message;
+        gameInstruction.classList.remove('text-slate-500');
+        gameInstruction.classList.add('text-red-600', 'font-bold');
     }
 
     function checkAnswer() {
         if (!state.isPlaying || state.isResolvingHits || state.diamonds.every(d => !d.active)) return;
         const equation = readEquationInput();
-        if (!equation) return;
-        const tolerance = 0.2;
+        if (!equation) {
+            showEquationFeedback(/^[-−]\s*\d+$/.test(denominatorInput.value.trim())
+                ? 'x는 오른쪽으로 읽어요. 분모에는 양수를 입력하세요.'
+                : '정수로 입력하세요. 분모는 양수여야 하며, 너무 큰 수는 사용할 수 없습니다.');
+            return;
+        }
+        updateGameModeUI();
 
         if (currentProblemMode === 'collector') {
             const progress = getCollectorProgress();
             if (progress.attempts >= 3) return;
 
             // 기울기가 0인 수평선은 허용하지 않으며, y=ax+b 형식상 수직선도 입력할 수 없습니다.
-            // 분수는 실제 기울기로 비교하므로 1/2와 2/4도 같은 기울기입니다.
-            const invalidSlopeMessage = !Number.isFinite(equation.m) || equation.m === 0
+            // 분수의 곱셈으로 비교하므로 1/2와 2/4도 같은 기울기입니다.
+            const invalidSlopeMessage = equation.num === 0
                 ? '기울기가 0인 직선은 사용할 수 없습니다.'
-                : progress.lines.some(line => line.m === equation.m)
+                : progress.lines.some(line => sameCollectorSlope(line, equation))
                     ? '이미 사용한 기울기입니다. 다른 기울기를 입력하세요.'
                     : '';
             if (invalidSlopeMessage) {
-                if (gameInstruction) {
-                    gameInstruction.textContent = invalidSlopeMessage;
-                    gameInstruction.classList.remove('text-slate-500');
-                    gameInstruction.classList.add('text-red-600', 'font-bold');
-                }
+                showEquationFeedback(invalidSlopeMessage);
                 return; // 기회, 점수, 수집 상태를 바꾸지 않습니다.
             }
 
             const hitIndices = [];
             state.diamonds.forEach((diamond, index) => {
-                if (diamond.active && Math.abs((equation.m * diamond.x + equation.b) - diamond.y) <= tolerance) {
+                if (diamond.active && equationPassesPoint(equation, diamond)) {
                     hitIndices.push(index);
                 }
             });
 
-            progress.lines.push({ m: equation.m, b: equation.b });
+            progress.lines.push({ num: equation.num, den: equation.den, m: equation.m, b: equation.b });
             progress.attempts += 1;
             progress.optimalResult = null;
             progress.showOptimal = false;
@@ -1694,7 +2180,7 @@
         drawGraphLine();
         const hitIndices = [];
         state.diamonds.forEach((diamond, index) => {
-            if (diamond.active && Math.abs((equation.m * diamond.x + equation.b) - diamond.y) <= tolerance) {
+            if (diamond.active && equationPassesPoint(equation, diamond)) {
                 hitIndices.push(index);
             }
         });
@@ -1730,6 +2216,11 @@
     }
 
     window.addEventListener('resize', resizeCanvases);
+    // iframe 자체의 크기, 회전, 결과 표시 등으로 그래프 크기가 바뀌어도 자동 재계산합니다.
+    if (typeof ResizeObserver !== 'undefined') {
+        const canvasResizeObserver = new ResizeObserver(() => resizeCanvases());
+        canvasResizeObserver.observe(canvasContainer);
+    }
     setupSignedControl(numeratorInput, 'slope-sign-auto');
     setupPositiveControl(denominatorInput);
     setupSignedControl(yInterceptInput, 'constant-sign-auto');
@@ -1737,7 +2228,7 @@
     setPositiveControlValue('denominator', 1);
     setSignedControlValue('y-intercept', 'constant-sign-auto', 0);
 
-    window.onload = () => { resizeCanvases(); updateGameModeUI(); };
+    window.onload = () => { updateGameModeUI(); resizeCanvases(); };
 
     function sanitizeRoomCode(value) {
         return String(value ?? '').replace(/\D/g, '').slice(0, 12);
@@ -1865,9 +2356,8 @@
 
     function loadStudentLocal() {
         pendingStudentSave = readLocalJson(studentStorageKey());
-        if (pendingStudentSave && pendingStudentSave.id) {
-            myId = pendingStudentSave.id;
-        }
+        // 같은 기기에서 다른 학생이 입장하면 새 ID를 써서 앞 학생 기록을 덮지 않습니다.
+        myId = (pendingStudentSave && pendingStudentSave.id) || 'user_' + Math.random().toString(16).slice(2, 10);
     }
 
     function saveStudentLocal() {
@@ -2084,6 +2574,7 @@
     }
 
     window.returnToStart = () => {
+        closeLeaderboardResetModal(false);
         const previousRole = myRole;
         if (previousRole === 'teacher') saveTeacherLocal();
         if (previousRole === 'student') saveStudentLocal();
@@ -2133,14 +2624,12 @@
             : '';
 
         if (mode !== 'single' && !ROOM_CODE_PATTERN.test(requestedRoomCode)) {
-            alert('방 번호는 6~12자리 숫자로 입력해주세요.');
-            roomInput.focus();
+            showNotice('방 번호는 6~12자리 숫자로 입력해주세요.', roomInput);
             return;
         }
 
         if (mode === 'student' && !enteredName) {
-            alert('학번 또는 이름을 입력해주세요!');
-            document.getElementById('player-name').focus();
+            showNotice('학번 또는 이름을 입력해주세요!', document.getElementById('player-name'));
             return;
         }
 
@@ -2268,7 +2757,7 @@
                 localClient.subscribe([topics.score, topics.action], { qos: 1 }, (err) => {
                     if (err) {
                         console.error('교사용 토픽 구독 실패:', err);
-                        alert('실시간 통신 구독에 실패했습니다. 페이지를 새로고침해 주세요.');
+                        showNotice('실시간 통신 구독에 실패했습니다. 페이지를 새로고침해 주세요.');
                         return;
                     }
                     if (!teacherRoomInitialized) {
@@ -2289,7 +2778,7 @@
                 localClient.subscribe([topics.state, topics.leaderboard], { qos: 1 }, (err) => {
                     if (err) {
                         console.error('학생용 토픽 구독 실패:', err);
-                        alert('실시간 통신 구독에 실패했습니다. 페이지를 새로고침해 주세요.');
+                        showNotice('실시간 통신 구독에 실패했습니다. 페이지를 새로고침해 주세요.');
                         return;
                     }
                     startStudentSyncLoop();
@@ -2578,13 +3067,13 @@
 
     window.teacherSetProblemMode = (mode) => {
         if (!client || !client.connected) {
-            alert('실시간 통신 연결이 아직 완료되지 않았습니다. 잠시 후 다시 눌러주세요.');
+            showNotice('실시간 통신 연결이 아직 완료되지 않았습니다. 잠시 후 다시 눌러주세요.');
             return;
         }
 
         const nextMode = normalizeProblemMode(mode);
         if (currentGameStatus === 'playing') {
-            alert('게임 진행 중에는 문제 유형을 바꿀 수 없습니다. 먼저 대기 상태로 전환해 주세요.');
+            showNotice('게임 진행 중에는 문제 유형을 바꿀 수 없습니다. 먼저 대기 상태로 전환해 주세요.');
             return;
         }
         if (nextMode === currentProblemMode) {
@@ -2607,7 +3096,7 @@
 
     window.teacherSetState = (newStatus) => {
         if (!client || !client.connected) {
-            alert('실시간 통신 연결이 아직 완료되지 않았습니다. 잠시 후 다시 눌러주세요.');
+            showNotice('실시간 통신 연결이 아직 완료되지 않았습니다. 잠시 후 다시 눌러주세요.');
             return;
         }
 
@@ -2632,8 +3121,80 @@
         broadcastGameState();
     };
 
+    const leaderboardResetModal = document.getElementById('leaderboard-reset-modal');
+    const leaderboardResetTitle = document.getElementById('leaderboard-reset-title');
+    const leaderboardResetMessage = document.getElementById('leaderboard-reset-message');
+    const leaderboardResetWarning = document.getElementById('leaderboard-reset-warning');
+    const leaderboardResetCancel = document.getElementById('leaderboard-reset-cancel');
+    const leaderboardResetAction = document.getElementById('leaderboard-reset-action');
+    let leaderboardResetRequest = null;
+    let leaderboardResetFocus = null;
+    let leaderboardResetMode = '';
+
+    function showLeaderboardResetModal(mode, title, message) {
+        if (leaderboardResetModal.hidden) {
+            leaderboardResetFocus = document.activeElement;
+            leaderboardResetModal.hidden = false;
+            teacherDashboard.inert = true;
+        }
+        const confirming = mode === 'confirm';
+        leaderboardResetMode = mode;
+        document.getElementById('leaderboard-reset-dialog').setAttribute('aria-describedby',
+            confirming ? 'leaderboard-reset-message leaderboard-reset-warning' : 'leaderboard-reset-message');
+        leaderboardResetTitle.textContent = title;
+        leaderboardResetMessage.textContent = message;
+        leaderboardResetWarning.hidden = !confirming;
+        leaderboardResetCancel.hidden = !confirming;
+        leaderboardResetAction.classList.toggle('reset-danger', confirming);
+        leaderboardResetAction.textContent = confirming ? '초기화' : '확인';
+        if (!confirming) leaderboardResetRequest = null;
+        // 실수로 초기화하지 않도록 확인창에서는 취소 버튼에 먼저 포커스를 둡니다.
+        (confirming ? leaderboardResetCancel : leaderboardResetAction).focus();
+    }
+
+    function closeLeaderboardResetModal(restoreFocus = true) {
+        if (leaderboardResetModal.hidden) return;
+        leaderboardResetModal.hidden = true;
+        teacherDashboard.inert = false;
+        leaderboardResetRequest = null;
+        leaderboardResetMode = '';
+        const previousFocus = leaderboardResetFocus;
+        leaderboardResetFocus = null;
+        if (restoreFocus && myRole === 'teacher' && !teacherDashboard.classList.contains('hidden')) {
+            // 터치 환경에서는 버튼 대신 body에 포커스가 남을 수 있으므로 초기화 버튼을 사용합니다.
+            const target = previousFocus && teacherDashboard.contains(previousFocus)
+                ? previousFocus : document.getElementById('leaderboard-reset-open');
+            if (target) target.focus();
+        }
+    }
+
     window.clearLeaderboard = () => {
-        if (!client || !client.connected) return;
+        if (myRole !== 'teacher' || !leaderboardResetModal.hidden) return;
+        if (!client || !client.connected) {
+            showLeaderboardResetModal('notice', '기록 초기화', '실시간 통신 연결을 확인한 후 다시 시도해 주세요. 기록은 변경되지 않았습니다.');
+            return;
+        }
+        leaderboardResetRequest = { roomCode: currentRoomCode, sessionId: gameSessionId, connection: client };
+        showLeaderboardResetModal('confirm', '기록 초기화', '모든 학생의 점수를 지우고 새 게임으로 초기화할까요?');
+    };
+
+    leaderboardResetCancel.addEventListener('click', () => closeLeaderboardResetModal());
+    leaderboardResetAction.addEventListener('click', () => {
+        if (leaderboardResetModal.hidden) return;
+        if (leaderboardResetMode !== 'confirm') {
+            closeLeaderboardResetModal();
+            return;
+        }
+        const request = leaderboardResetRequest;
+        if (myRole !== 'teacher' || !request || request.roomCode !== currentRoomCode ||
+            request.sessionId !== gameSessionId || request.connection !== client || !client || !client.connected) {
+            showLeaderboardResetModal('notice', '초기화하지 못했습니다', '게임 또는 통신 연결 상태가 변경되었습니다. 기록은 변경되지 않았습니다. 다시 시도해 주세요.');
+            return;
+        }
+
+        // 확인 버튼을 여러 번 눌러도 한 번만 새 게임을 생성하도록 확인 상태를 먼저 해제합니다.
+        leaderboardResetMode = '';
+        leaderboardResetRequest = null;
         teacherLeaderboard = {};
         gameSessionId = createSessionId();
         currentGameStatus = 'waiting';
@@ -2643,8 +3204,23 @@
         updateTeacherControlUI('waiting', true);
         publishLeaderboard();
         broadcastGameState();
-        alert("교사 순위표와 학생 기기의 저장 점수가 모두 새 게임으로 초기화되었습니다.");
-    };
+        showLeaderboardResetModal('notice', '초기화 완료', '교사 순위표를 초기화했습니다. 학생 기기는 새 게임 상태를 수신하면 점수가 초기화됩니다.');
+    });
+
+    leaderboardResetModal.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeLeaderboardResetModal();
+        } else if (event.key === 'Tab') {
+            const buttons = [leaderboardResetCancel, leaderboardResetAction].filter(button => !button.hidden);
+            if (buttons.length === 1 ||
+                (event.shiftKey && document.activeElement === buttons[0]) ||
+                (!event.shiftKey && document.activeElement === buttons[buttons.length - 1])) {
+                event.preventDefault();
+                (event.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
+            }
+        }
+    });
 
     let leaderboardPublishTimer = null;
 
